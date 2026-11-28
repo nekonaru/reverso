@@ -4,7 +4,7 @@ import { readFile, stat } from "node:fs/promises";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { realpathSync } from "node:fs";
-import { randomUUID as uuid } from "node:crypto";
+import { randomUUID as uuid, createHmac } from "node:crypto";
 import { VERSION } from "../version.js";
 import { runBrowserTool, type BrowserTool } from "../browser/index.js";
 import { handleMessage, type JsonRpcMessage } from "../mcp/server.js";
@@ -13,6 +13,14 @@ import { redactReport } from "../inspect/redact.js";
 
 const MAX_BODY_BYTES = Number(process.env["REVERSO_MAX_BODY_BYTES"] ?? 8 * 1024 * 1024);
 const API_KEY = process.env["REVERSO_API_KEY"] ?? "";
+let scopedKeys: Record<string, string[]> = {};
+try {
+  const raw = process.env["REVERSO_KEYS_JSON"];
+  if (raw) scopedKeys = JSON.parse(raw) as Record<string, string[]>;
+} catch {
+  scopedKeys = {};
+}
+const WEBHOOK_SECRET = process.env["REVERSO_WEBHOOK_SECRET"] ?? "";
 const RATE_LIMIT = Number(process.env["REVERSO_RATE_LIMIT"] ?? 120);
 const RATE_WINDOW_MS = 60_000;
 const JOB_TTL_MS = 10 * 60_000;
@@ -69,6 +77,22 @@ function corsHeaders(): Record<string, string> {
   };
 }
 
+async function notifyWebhook(url: string, job: Job): Promise<void> {
+  if (!WEBHOOK_SECRET) return;
+  const body = JSON.stringify({ id: job.id, tool: job.tool, status: job.status, result: job.result });
+  const signature = createHmac("sha256", WEBHOOK_SECRET).update(body).digest("hex");
+  try {
+    await fetch(url, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-reverso-signature": signature },
+      body,
+      signal: AbortSignal.timeout(5000),
+    });
+  } catch {
+    // Webhook delivery is best effort and must not fail the job.
+  }
+}
+
 /** Pure rate-limit helper, exported for deterministic tests. */
 export function checkRateLimit(
   map: Map<string, { count: number; resetAt: number }>,
@@ -98,6 +122,15 @@ function pruneExpired(): void {
 
 function accessAllowed(req: IncomingMessage, res: ServerResponse, pathname: string): boolean {
   if (!pathname.startsWith("/api") && pathname !== "/mcp") return true;
+  if (Object.keys(scopedKeys).length > 0) {
+    const supplied = req.headers["x-api-key"];
+    const scopes = typeof supplied === "string" ? scopedKeys[supplied] : undefined;
+    const required = pathname === "/mcp" ? "mcp" : "analyze";
+    if (!scopes || (!scopes.includes(required) && !scopes.includes("admin"))) {
+      json(res, 401, { error: "API key is missing or lacks the required scope" });
+      return false;
+    }
+  }
   if (API_KEY && req.headers["x-api-key"] !== API_KEY) {
     json(res, 401, { error: "Missing or invalid API key" });
     return false;
@@ -285,6 +318,8 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
       const now = Date.now();
       const job: Job = { id, tool, status: "done", result: requestTool(url, body), createdAt: now, expiresAt: now + JOB_TTL_MS };
       jobs.set(id, job);
+      const webhook = url.searchParams.get("webhook");
+      if (webhook && /^https?:\/\//i.test(webhook)) void notifyWebhook(webhook, job);
       json(res, 202, { id, status: job.status, pollUrl: `/api/jobs/${id}`, expiresAt: job.expiresAt });
     } catch (error) {
       const status = (error as Error & { status?: number }).status ?? 400;
@@ -348,6 +383,20 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
       const status = (error as Error & { status?: number }).status ?? 400;
       json(res, status, { error: (error as Error).message });
     }
+    return;
+  }
+
+  if (req.method === "GET" && url.pathname === "/mcp") {
+    const acceptsSse = (req.headers["accept"] ?? "").includes("text/event-stream");
+    res.writeHead(200, {
+      "content-type": acceptsSse ? "text/event-stream; charset=utf-8" : "application/json; charset=utf-8",
+      "cache-control": "no-cache",
+      "mcp-protocol-version": "2025-06-18",
+      ...corsHeaders(),
+    });
+    res.end(acceptsSse
+      ? "event: endpoint\ndata: /mcp\n\nevent: heartbeat\ndata: {}\n\n"
+      : JSON.stringify({ endpoint: "/mcp", transport: "streamable-http", protocolVersion: "2025-06-18" }));
     return;
   }
 

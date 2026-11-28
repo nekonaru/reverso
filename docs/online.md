@@ -53,7 +53,7 @@ endpoint specification, and `POST /api/batch` for up to 20 base64 inputs in
 one request. All analysis responses carry
 `schemaVersion: "2.0"`. Older clients can ignore this additive field.
 
-## Authentication and rate limits
+## Auth and rate limits
 
 The service is open by default. Set `REVERSO_API_KEY` to require the
 `x-api-key` header on every `/api` and `/mcp` request. Set
@@ -127,6 +127,20 @@ npm start
 
 Then open `http://localhost:3000`. Set `PORT`, `HOST` and
 `REVERSO_MAX_BODY_BYTES` to override the defaults.
+
+## PWA, webhooks and signing
+
+The site registers a service worker and caches its analyzer bundles for
+offline use. The rule editor in the browser validates JSON packs locally.
+
+`POST /api/jobs?webhook=<url>` fires an HMAC signed notification when the job
+finishes. Set `REVERSO_WEBHOOK_SECRET` for the signature; the receiving side
+verifies the `x-reverso-signature` header. `REVERSO_KEYS_JSON` can map API keys
+to scopes (`analyze`, `mcp`, or `admin`). `GET /mcp` advertises the Streamable
+HTTP endpoint and supports an SSE response for clients that ask for it.
+
+Share reports with `reverso sign-report ./report.json --key <secret>` and
+verify with `reverso verify-report ./signed.json --key <secret>`.
 
 ## Deploy for free
 

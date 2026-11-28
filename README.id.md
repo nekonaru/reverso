@@ -226,6 +226,7 @@ Gunakan `node dist/cli.js <perintah>` di mana pun kamu memakai `reverso <perinta
 - Jalankan `npm start` untuk melayani situs yang sama, API analisis di `POST /api/analyze` dan endpoint MCP stateless di `POST /mcp`
 - Pakai `POST /api/jobs` untuk id pekerjaan yang bisa dipoll, `GET /api/rules` untuk rule pack, serta `REVERSO_API_KEY` opsional dan pembatasan laju request
 - Bagikan laporan dengan aman lewat `--redact`; panggilan batch ke `POST /api/batch` dan spesifikasi endpoint di `GET /api/openapi.json`
+- Aplikasi web bekerja offline sebagai PWA, memvalidasi rule pack di browser, dan mendukung laporan bertanda tangan HMAC lewat `reverso sign-report` dan `reverso verify-report`
 - Deploy `Dockerfile` atau blueprint `render.yaml` yang disertakan di host Node gratis mana pun; lihat [Menggunakan Reverso secara online](docs/online.md)
 
 ### Pakai Reverso dari MCP client
@@ -324,7 +325,7 @@ node scripts/verify.mjs   # pipeline penuh (typecheck, coverage, build, audit)
 
 | Cek | Syarat |
 | --- | --- |
-| Unit dan integration test | Semua pass (225 test) |
+| Unit dan integration test | Semua pass (227 test) |
 | Line coverage | Minimal 70% |
 | Branch coverage | Minimal 60% |
 | Type check | `tsc --noEmit`, nol error |

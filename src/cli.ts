@@ -51,10 +51,12 @@ import { applyProfile } from "./inspect/profile.js";
 import { caseTimeline, timelineToMarkdown } from "./inspect/casetimeline.js";
 import { createLogger } from "./logger.js";
 import { assessRisk } from "./inspect/risk.js";
+import { signReport, verifyReport, type SignedReport } from "./node/signing.js";
+import type { AnalysisReport } from "./core/analyze-buffer.js";
 
 export { VERSION };
 
-const ANALYZERS = ["analyze", "layout", "hardening", "strings", "entropy", "format", "archive", "js", "scan", "diff", "find-bytes", "wasm", "dex", "pcap", "jwt", "match", "rules", "fuzzy", "baseline", "case", "cluster", "risk", "pdf", "pdfdeep", "apk", "x509", "peresources", "rust", "heatmap", "evmcfg", "pyinstaller", "lnk", "evm", "dotnet", "ooxml", "hex"] as const;
+const ANALYZERS = ["analyze", "layout", "hardening", "strings", "entropy", "format", "archive", "js", "scan", "diff", "find-bytes", "wasm", "dex", "pcap", "jwt", "match", "rules", "fuzzy", "baseline", "case", "cluster", "risk", "pdf", "pdfdeep", "apk", "x509", "peresources", "rust", "heatmap", "evmcfg", "pyinstaller", "lnk", "evm", "dotnet", "ooxml", "sign-report", "verify-report", "hex"] as const;
 const COMMANDS = [...ANALYZERS, "site", "mcp", "doctor", "capabilities", "help", "version"] as const;
 
 const USAGE = `reverso ${VERSION}
@@ -95,6 +97,8 @@ Commands:
   evm <hex|file>      EVM bytecode disassembler and PUSH4 candidates
   dotnet <file>       DotNet metadata streams and strings
   ooxml <file>        DOCX/XLSX/PPTX structure, external links and text
+  sign-report <file>  HMAC sign an analysis report (--key <secret>)
+  verify-report <file> Verify a signed report (--key <secret>)
   analyze <file...>   Full static analysis report
   layout <file>       ELF/PE/Mach-O structure (sections, imports, exports)
   hardening <file>    Hardening checks (PIE, NX, ASLR, RELRO, CFG, ...)
@@ -658,6 +662,23 @@ export async function run(argv: string[]): Promise<number> {
         let selectorMap: Record<string, string> = {};
         if (selectorsPath) selectorMap = JSON.parse(await readFile(selectorsPath, "utf8")) as Record<string, string>;
         printJson(parseEvmCfg(looksHex ? input : (await readCapped(input)).toString(), selectorMap));
+        return 0;
+      }
+
+      case "sign-report":
+      case "verify-report": {
+        const file = positional[1];
+        if (!file) throw new UsageError(`${command} requires a JSON report file`);
+        const key = flagString(flags, "key");
+        if (!key) throw new UsageError(`${command} requires --key <secret>`);
+        const parsed = JSON.parse(await readFile(file, "utf8"));
+        if (command === "sign-report") {
+          const signed = signReport(parsed as AnalysisReport, key);
+          await writeFile(flagString(flags, "out", "reverso-signed.json")!, JSON.stringify(signed, null, 2));
+          process.stdout.write(`Signed report written to ${flagString(flags, "out", "reverso-signed.json")}\n`);
+          return 0;
+        }
+        printJson(verifyReport(parsed as SignedReport, key));
         return 0;
       }
 

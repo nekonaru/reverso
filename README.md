@@ -227,6 +227,7 @@ Use `node dist/cli.js <command>` anywhere you would use `reverso <command>`.
 - Run `npm start` to serve the same site, a binary analysis API at `POST /api/analyze` and a stateless MCP endpoint at `POST /mcp`
 - Use `POST /api/jobs` for a pollable job id, `GET /api/rules` for the rule pack, and optional `REVERSO_API_KEY` plus request rate limits
 - Share reports safely with `--redact`; batch calls go to `POST /api/batch` and the endpoint spec to `GET /api/openapi.json`
+- The web app works offline as a PWA, validates rule packs in the browser, and supports HMAC signed reports with `reverso sign-report` and `reverso verify-report`
 - Deploy the included `Dockerfile` or `render.yaml` blueprint on any free Node host; see [Using Reverso online](docs/online.md)
 
 ### Use Reverso from an MCP client
@@ -325,7 +326,7 @@ node scripts/verify.mjs   # full pipeline (typecheck, coverage, build, audit)
 
 | Check | Requirement |
 | --- | --- |
-| Unit and integration tests | All pass (225 tests) |
+| Unit and integration tests | All pass (227 tests) |
 | Line coverage | At least 70% |
 | Branch coverage | At least 60% |
 | Type check | `tsc --noEmit`, zero errors |

@@ -1,5 +1,24 @@
 # Changelog
 
+## v4.0.0
+
+Web platform milestone: offline support, a rule editor, signed reports and hardened hosted operation.
+
+### New features
+
+- **Offline web app.** A service worker caches the site and analyzer bundles so analysis works after the first visit.
+- **Rule editor.** The website validates rule pack JSON locally in a Web Worker, with live status.
+- **Signed reports.** `reverso sign-report` and `reverso verify-report` use HMAC-SHA-256 with a caller supplied key.
+- **Webhooks.** `POST /api/jobs?webhook=<url>` fires an HMAC signed completion notification when `REVERSO_WEBHOOK_SECRET` is set.
+- **API key scopes.** `REVERSO_KEYS_JSON` maps keys to `analyze`, `mcp` or `admin` scopes.
+- **MCP Streamable HTTP.** `GET /mcp` advertises the endpoint and can answer with SSE.
+- **Dependabot** is configured for npm and GitHub Actions updates.
+
+### Open: needs account access
+
+- npm trusted publishing, a public container image and hosted deployment. Configuration is ready; the owner must connect an account.
+- Parallel worker-thread scanning and a full cluster view in the browser are deferred to keep every release fully verified.
+
 ## v3.2.0
 
 Analysis extras: heatmaps, EVM control flow, configurable scoring and output profiles.
