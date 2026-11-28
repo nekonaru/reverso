@@ -1,5 +1,23 @@
 # Changelog
 
+## v3.2.0
+
+Ekstra analisis: heatmap, control flow EVM, penilaian yang bisa diatur dan profil output.
+
+### Fitur baru
+
+- **Heatmap entropy.** `reverso heatmap <file>` melaporkan entropy per blok dengan level low, medium, high dan very-high.
+- **Control flow EVM.** `reverso evmcfg` membentuk basic block dan edge lompatan, serta menerjemahkan selector 4 byte dari peta JSON opsional.
+- **Skor risiko yang bisa diatur.** `risk.weights` di `~/.reverso/config.json` mengubah bobot temuan hardening, packer, secret, entropy, obfuscation dan memory.
+- **Profil output.** `--profile brief|full|forensic` mengatur rincian laporan.
+- **Manajemen rule pack.** `reverso rules export` dan `reverso rules validate`, plus `--rules-dir` untuk `match`.
+- **Log terstruktur.** `--log json` menulis baris log JSON ke stderr tanpa mengotori stdout laporan.
+- **Timeline kasus.** `reverso case timeline <case>` mengurutkan evidence berdasarkan waktu beserta catatan dan hash.
+
+### Peningkatan
+
+- Dua MCP tool baru (`reverso_heatmap`, `reverso_evmcfg`) sehingga total 31.
+
 ## v3.1.0
 
 Forensik mendalam untuk sertifikat, paket Android, resource PE dan dokumen terkompresi.
