@@ -1,5 +1,23 @@
 # Changelog
 
+## v3.1.0
+
+Deep forensics for certificates, Android packages, PE resources and compressed documents.
+
+### New features
+
+- **X.509 certificates.** `reverso x509` parses DER certificates: version, serial, issuer, subject, validity, SAN, signature algorithm and SHA-256 fingerprint.
+- **APK inspection.** `reverso apk` decodes the binary AndroidManifest for package, version, permissions, activities and services, plus resource strings and suspicious entries.
+- **PE resource tree.** `reverso peresources` lists type/name/language entries with size and per-entry SHA-256.
+- **Rust fingerprint.** `reverso rust` reports runtime detection, version guess and crate path hints as heuristics.
+- **PDF deep streams.** `reverso pdfdeep` expands FlateDecode streams and inventories their strings.
+- **PCAP TLS SNI** and **WebAssembly data strings** are now extracted from existing captures and modules.
+
+### Improvements
+
+- Five new MCP tools (`reverso_x509`, `reverso_apk`, `reverso_peresources`, `reverso_rust`, `reverso_pdfdeep`) bring the total to 29.
+- X.509 OID decoding now uses integer division for the first two arcs; the regression is covered by a synthetic DER fixture.
+
 ## v3.0.0
 
 Platform and sharing milestone: safer reports, machine-readable API docs and MCP resources.

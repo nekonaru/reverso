@@ -39,6 +39,7 @@ export interface WasmInfo {
   memories: WasmMemory[];
   names: { module: string | null; functions: Array<{ index: number; name: string }> };
   producers: Record<string, string[]>;
+  dataStrings: string[];
 }
 
 const SECTION_NAMES: Record<number, string> = {
@@ -97,6 +98,7 @@ export function parseWasm(buf: Uint8Array): WasmInfo {
     memories: [],
     names: { module: null, functions: [] },
     producers: {},
+    dataStrings: [],
   };
 
   let pos = 8;
@@ -225,9 +227,29 @@ function parseSection(id: number, buf: Uint8Array, start: number, end: number, i
       info.counts.functions = count; // code section overrides the function section count by construction
       return;
     }
-    case 11: { // data
+    case 11: { // data segments: capture printable strings
       const count = readUlebHere();
       info.counts.dataSegments = count;
+      for (let i = 0; i < Math.min(count, 1000); i++) {
+        const flags = readUlebHere();
+        if (flags === 2) readUlebHere(); // memory index
+        if (flags === 0 || flags === 2) {
+          if (buf[pos] === 0x41) {
+            pos += 1;
+            while (pos < end && (buf[pos]! & 0x80) !== 0) pos += 1;
+            pos += 1;
+          }
+          while (pos < end && buf[pos] !== 0x0b) pos += 1;
+          if (pos < end) pos += 1;
+        }
+        const size = readUlebHere();
+        const bytes = buf.subarray(pos, Math.min(pos + size, end));
+        pos += size;
+        const text = new TextDecoder("latin1").decode(bytes);
+        for (const run of text.match(/[\x20-\x7e]{4,}/g) ?? []) {
+          if (info.dataStrings.length < 100) info.dataStrings.push(run);
+        }
+      }
       return;
     }
     default:
