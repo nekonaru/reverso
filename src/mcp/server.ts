@@ -28,6 +28,11 @@ import { parseLnk } from "../inspect/lnk.js";
 import { parseEvm } from "../inspect/evm.js";
 import { parseDotNet } from "../inspect/dotnet.js";
 import { parseOoxml } from "../node/ooxml.js";
+import { parseX509 } from "../inspect/x509.js";
+import { parseApk } from "../node/android.js";
+import { parsePeResources } from "../inspect/peresources.js";
+import { parseRust } from "../inspect/rust.js";
+import { parsePdfDeep } from "../node/pdfdeep.js";
 
 const MCP_PROTOCOL_VERSION = "2025-06-18";
 const MAX_MCP_FILE_BYTES = 64 * 1024 * 1024;
@@ -269,6 +274,36 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
       const b = fuzzyHash(new Uint8Array(bBytes));
       return { ...a, otherHash: b.hash, similarity: fuzzySimilarity(a.hash, b.hash) };
     },
+  },
+  {
+    name: "reverso_x509",
+    description: "Parse an X.509 DER certificate: issuer, subject, serial, validity, SAN and fingerprint. Returns JSON.",
+    inputSchema: { type: "object", properties: {} },
+    handler: async (args) => parseX509(await readInput(args)),
+  },
+  {
+    name: "reverso_apk",
+    description: "Inspect an APK: AndroidManifest package, version, permissions, activities, resources and suspicious entries. Returns JSON.",
+    inputSchema: { type: "object", properties: {} },
+    handler: async (args) => parseApk(await readInput(args)),
+  },
+  {
+    name: "reverso_peresources",
+    description: "List the PE resource tree with type, name, language, size and per-entry SHA-256. Returns JSON.",
+    inputSchema: { type: "object", properties: {} },
+    handler: async (args) => parsePeResources(await readInput(args)),
+  },
+  {
+    name: "reverso_rust",
+    description: "Rust build fingerprint heuristic: detection, version guess and crate path hints. Returns JSON.",
+    inputSchema: { type: "object", properties: {} },
+    handler: async (args) => parseRust(await readInput(args)),
+  },
+  {
+    name: "reverso_pdfdeep",
+    description: "Decode FlateDecode streams in a PDF and list printable strings from them. Returns JSON.",
+    inputSchema: { type: "object", properties: {} },
+    handler: async (args) => parsePdfDeep(await readInput(args)),
   },
   {
     name: "reverso_pdf",

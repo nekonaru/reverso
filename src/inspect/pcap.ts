@@ -26,6 +26,7 @@ export interface PcapInfo {
   topDstPorts: Array<{ port: number; protocol: string; packets: number }>;
   dnsNames: string[];
   httpRequests: string[];
+  tlsSni: string[];
 }
 
 const LINKTYPE_NAMES: Record<number, string> = {
@@ -102,6 +103,7 @@ export function parsePcap(buf: Uint8Array): PcapInfo {
     topDstPorts: [],
     dnsNames: [],
     httpRequests: [],
+    tlsSni: [],
   };
 
   const sourceCount = new Map<string, number>();
@@ -309,12 +311,56 @@ function parseTransport(
       const name = parseDnsName(payload, protocol === 6);
       if (name) dnsNames.push(name);
     }
+    if ((dstPort === 443 || srcPort === 443) && info.tlsSni.length < 50) {
+      const sni = parseTlsSni(payload);
+      if (sni) info.tlsSni.push(sni);
+    }
     if ((dstPort === 80 || srcPort === 80) && httpRequests.length < 50) {
       const text = new TextDecoder("latin1").decode(payload.subarray(0, Math.min(payload.length, 512)));
       const firstLine = text.split("\r\n", 1)[0]?.trim() ?? "";
       if (/^(GET|POST|PUT|HEAD|DELETE|OPTIONS|PATCH)\s+\S+/.test(firstLine)) httpRequests.push(firstLine);
     }
   }
+}
+
+function parseTlsSni(payload: Uint8Array): string | null {
+  if (payload.length < 5 || payload[0] !== 0x16) return null;
+  const recordLength = (payload[3]! << 8) | payload[4]!;
+  const handshake = payload.subarray(5, Math.min(payload.length, 5 + recordLength));
+  if (handshake.length < 4 || handshake[0] !== 0x01) return null;
+  const helloLength = (handshake[1]! << 16) | (handshake[2]! << 8) | handshake[3]!;
+  const body = handshake.subarray(4, Math.min(handshake.length, 4 + helloLength));
+  if (body.length < 35) return null;
+  let pos = 2 + 32; // client version + random
+  const sessionLength = body[pos]!;
+  pos += 1 + sessionLength;
+  const cipherLength = (body[pos]! << 8) | body[pos + 1]!;
+  pos += 2 + cipherLength;
+  const compressionLength = body[pos]!;
+  pos += 1 + compressionLength;
+  if (pos + 2 > body.length) return null;
+  const extensionsLength = (body[pos]! << 8) | body[pos + 1]!;
+  pos += 2;
+  const end = Math.min(body.length, pos + extensionsLength);
+  while (pos + 4 <= end) {
+    const type = (body[pos]! << 8) | body[pos + 1]!;
+    const length = (body[pos + 2]! << 8) | body[pos + 3]!;
+    pos += 4;
+    if (type === 0x0000 && length >= 5 && pos + length <= end) {
+      const listLength = (body[pos]! << 8) | body[pos + 1]!;
+      let entry = pos + 2;
+      const listEnd = Math.min(pos + length, entry + listLength);
+      while (entry + 3 <= listEnd) {
+        const nameLength = (body[entry + 1]! << 8) | body[entry + 2]!;
+        if (nameLength > 0 && entry + 3 + nameLength <= listEnd) {
+          return new TextDecoder("latin1").decode(body.subarray(entry + 3, entry + 3 + nameLength));
+        }
+        entry += 3 + nameLength;
+      }
+    }
+    pos += length;
+  }
+  return null;
 }
 
 function parseDnsName(payload: Uint8Array, tcp: boolean): string | null {

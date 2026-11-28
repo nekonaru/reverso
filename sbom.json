@@ -3,11 +3,11 @@
   "specVersion": "1.5",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-11-27T13:37:53.845Z",
+    "timestamp": "2026-11-28T19:37:50.294Z",
     "component": {
       "type": "application",
       "name": "reverso",
-      "version": "3.0.0"
+      "version": "3.1.0"
     },
     "tools": [
       {

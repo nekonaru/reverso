@@ -40,10 +40,15 @@ import { parseOoxml } from "./node/ooxml.js";
 import { clusterScan, clusterToMarkdown } from "./inspect/cluster.js";
 import { loadConfig } from "./config.js";
 import { redactReport } from "./inspect/redact.js";
+import { parseX509 } from "./inspect/x509.js";
+import { parseApk } from "./node/android.js";
+import { parsePeResources } from "./inspect/peresources.js";
+import { parseRust } from "./inspect/rust.js";
+import { parsePdfDeep } from "./node/pdfdeep.js";
 
 export { VERSION };
 
-const ANALYZERS = ["analyze", "layout", "hardening", "strings", "entropy", "format", "archive", "js", "scan", "diff", "find-bytes", "wasm", "dex", "pcap", "jwt", "match", "rules", "fuzzy", "baseline", "case", "cluster", "risk", "pdf", "pyinstaller", "lnk", "evm", "dotnet", "ooxml", "hex"] as const;
+const ANALYZERS = ["analyze", "layout", "hardening", "strings", "entropy", "format", "archive", "js", "scan", "diff", "find-bytes", "wasm", "dex", "pcap", "jwt", "match", "rules", "fuzzy", "baseline", "case", "cluster", "risk", "pdf", "pdfdeep", "apk", "x509", "peresources", "rust", "pyinstaller", "lnk", "evm", "dotnet", "ooxml", "hex"] as const;
 const COMMANDS = [...ANALYZERS, "site", "mcp", "doctor", "capabilities", "help", "version"] as const;
 
 const USAGE = `reverso ${VERSION}
@@ -72,6 +77,11 @@ Commands:
   explain <field>     Explain a report field
   watch <dir>         Watch a directory and report baseline changes
   pdf <file>          Static PDF structure and embedded content inventory
+  pdfdeep <file>      Decode FlateDecode PDF streams and list their strings
+  apk <file>          Android manifest, permissions, resources and suspicious entries
+  x509 <file>         X.509 DER certificate fields and fingerprint
+  peresources <file>  PE resource tree with per-entry hashes
+  rust <file>         Rust build fingerprint and crate hints
   pyinstaller <file>  PyInstaller CArchive cookie and table of contents
   lnk <file>          Windows shortcut target, arguments and timestamps
   evm <hex|file>      EVM bytecode disassembler and PUSH4 candidates
@@ -565,6 +575,51 @@ export async function run(argv: string[]): Promise<number> {
         const file = positional[1];
         if (!file) throw new UsageError("pdf requires a file");
         printJson(parsePdf(await readCapped(file)));
+        return 0;
+      }
+
+      case "pdfdeep": {
+        const file = positional[1];
+        if (!file) throw new UsageError("pdfdeep requires a file");
+        printJson(parsePdfDeep(await readCapped(file)));
+        return 0;
+      }
+
+      case "apk": {
+        const file = positional[1];
+        if (!file) throw new UsageError("apk requires a file");
+        try {
+          printJson(parseApk(await readCapped(file)));
+        } catch (error) {
+          process.stderr.write(`Not an APK: ${(error as Error).message}\n`);
+          return 3;
+        }
+        return 0;
+      }
+
+      case "x509": {
+        const file = positional[1];
+        if (!file) throw new UsageError("x509 requires a DER file");
+        try {
+          printJson(parseX509(await readCapped(file)));
+        } catch (error) {
+          process.stderr.write(`Not an X.509 certificate: ${(error as Error).message}\n`);
+          return 3;
+        }
+        return 0;
+      }
+
+      case "peresources": {
+        const file = positional[1];
+        if (!file) throw new UsageError("peresources requires a file");
+        printJson(parsePeResources(await readCapped(file)));
+        return 0;
+      }
+
+      case "rust": {
+        const file = positional[1];
+        if (!file) throw new UsageError("rust requires a file");
+        printJson(parseRust(await readCapped(file)));
         return 0;
       }
 

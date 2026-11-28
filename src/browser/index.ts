@@ -23,13 +23,16 @@ import { parsePyInstaller } from "../inspect/pyinstaller.js";
 import { parseLnk } from "../inspect/lnk.js";
 import { parseEvm } from "../inspect/evm.js";
 import { parseDotNet } from "../inspect/dotnet.js";
+import { parseX509 } from "../inspect/x509.js";
+import { parsePeResources } from "../inspect/peresources.js";
+import { parseRust } from "../inspect/rust.js";
 
 const utf8Decoder = new TextDecoder("utf8");
 
 export type BrowserTool =
   | "analyze" | "format" | "entropy" | "strings" | "layout" | "hardening" | "archive"
   | "js" | "wasm" | "dex" | "pcap" | "jwt" | "find-bytes" | "hex" | "diff" | "match" | "fuzzy"
-  | "pdf" | "pyinstaller" | "lnk" | "evm" | "dotnet";
+  | "pdf" | "pyinstaller" | "lnk" | "evm" | "dotnet" | "x509" | "peresources" | "rust";
 
 export interface BrowserRequest {
   tool: BrowserTool;
@@ -93,6 +96,9 @@ export function runBrowserTool(request: BrowserRequest): unknown {
     case "lnk": return parseLnk(bytes);
     case "evm": return parseEvm(arg ?? bytes);
     case "dotnet": return parseDotNet(bytes);
+    case "x509": return parseX509(bytes);
+    case "peresources": return parsePeResources(bytes);
+    case "rust": return parseRust(bytes);
     default:
       throw new Error(`Unknown tool: ${request.tool as string}`);
   }

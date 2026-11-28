@@ -1,5 +1,23 @@
 # Changelog
 
+## v3.1.0
+
+Forensik mendalam untuk sertifikat, paket Android, resource PE dan dokumen terkompresi.
+
+### Fitur baru
+
+- **Sertifikat X.509.** `reverso x509` mengurai sertifikat DER: versi, serial, issuer, subject, validitas, SAN, algoritma tanda tangan dan sidik jari SHA-256.
+- **Inspeksi APK.** `reverso apk` mengurai binary AndroidManifest untuk package, versi, permission, activity dan service, plus string resource dan entri mencurigakan.
+- **Resource tree PE.** `reverso peresources` mencantumkan entri type/name/language dengan ukuran dan SHA-256 per entri.
+- **Fingerprint Rust.** `reverso rust` melaporkan deteksi runtime, tebakan versi dan petunjuk path crate sebagai heuristic.
+- **Stream PDF dalam.** `reverso pdfdeep` mengembangkan stream FlateDecode dan menginventarisasi string di dalamnya.
+- **SNI TLS pada PCAP** dan **string data WebAssembly** kini diekstrak dari capture dan modul yang ada.
+
+### Peningkatan
+
+- Lima MCP tool baru (`reverso_x509`, `reverso_apk`, `reverso_peresources`, `reverso_rust`, `reverso_pdfdeep`) sehingga total 29.
+- Dekode OID X.509 kini memakai pembagian integer untuk dua arc pertama; regresinya tertutup fixture DER sintetis.
+
 ## v3.0.0
 
 Tonggak platform dan berbagi: laporan lebih aman, dokumentasi API yang bisa dibaca mesin dan resource MCP.
