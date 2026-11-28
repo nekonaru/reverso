@@ -44,6 +44,7 @@ export { parseEvmCfg } from "./inspect/evmcfg.js";
 export { applyProfile } from "./inspect/profile.js";
 export { caseTimeline, timelineToMarkdown } from "./inspect/casetimeline.js";
 export { createLogger } from "./logger.js";
+export { signReport, verifyReport } from "./node/signing.js";
 export { DEFAULT_RULES } from "./rules/defaults.js";
 export { parseRule, parseRulePack, matchRule, matchRules } from "./rules/engine.js";
 export { scanDirectory, scanReportToMarkdown } from "./inspect/scan.js";

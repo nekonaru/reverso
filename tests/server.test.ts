@@ -156,6 +156,13 @@ describe("online HTTP service", () => {
     expect(JSON.stringify(body)).not.toContain("AKIAIOSFODNN7EXAMPLE");
   });
 
+  it("advertises the MCP endpoint over GET", async () => {
+    const json = await fetch(`${base}/mcp`, { headers: { accept: "application/json" } }).then((r) => r.json());
+    expect(json.endpoint).toBe("/mcp");
+    const sse = await fetch(`${base}/mcp`, { headers: { accept: "text/event-stream" } });
+    expect(await sse.text()).toContain("event: endpoint");
+  });
+
   it("applies a deterministic rate limit helper", async () => {
     const { checkRateLimit } = await import("../src/server/index.js");
     const map = new Map<string, { count: number; resetAt: number }>();

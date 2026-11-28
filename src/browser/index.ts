@@ -34,7 +34,7 @@ const utf8Decoder = new TextDecoder("utf8");
 export type BrowserTool =
   | "analyze" | "format" | "entropy" | "strings" | "layout" | "hardening" | "archive"
   | "js" | "wasm" | "dex" | "pcap" | "jwt" | "find-bytes" | "hex" | "diff" | "match" | "fuzzy"
-  | "pdf" | "pyinstaller" | "lnk" | "evm" | "dotnet" | "x509" | "peresources" | "rust" | "heatmap" | "evmcfg";
+  | "pdf" | "pyinstaller" | "lnk" | "evm" | "dotnet" | "x509" | "peresources" | "rust" | "heatmap" | "evmcfg" | "validate-rules";
 
 export interface BrowserRequest {
   tool: BrowserTool;
@@ -103,6 +103,11 @@ export function runBrowserTool(request: BrowserRequest): unknown {
     case "rust": return parseRust(bytes);
     case "heatmap": return { cells: entropyHeatmap(bytes) };
     case "evmcfg": return parseEvmCfg(arg ?? bytes);
+    case "validate-rules": {
+      if (!arg) throw new Error("Paste a rule pack first");
+      const rules = parseRulePack(JSON.parse(arg));
+      return { valid: true, rules: rules.length, ids: rules.map((rule) => rule.id) };
+    }
     default:
       throw new Error(`Unknown tool: ${request.tool as string}`);
   }

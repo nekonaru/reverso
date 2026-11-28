@@ -33,6 +33,17 @@ const resultCode = document.getElementById("result-code");
 const copyResult = document.getElementById("copy-result");
 const downloadResult = document.getElementById("download-result");
 const historyList = document.getElementById("history-list");
+const rulesInput = document.getElementById("rules-input");
+const rulesCheck = document.getElementById("rules-check");
+const rulesStatus = document.getElementById("rules-status");
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => {
+      // Offline support is optional; analysis still works online.
+    });
+  });
+}
 
 const loadHistory = () => {
   try {
@@ -75,7 +86,7 @@ if (toolSelect instanceof HTMLSelectElement && fileInput instanceof HTMLInputEle
 
   const getWorker = () => {
     if (worker) return worker;
-    worker = new Worker("worker.js");
+    worker = new Worker("worker.js?v=4");
     worker.addEventListener("message", (event) => {
       const reply = event.data;
       const resolvePending = pending.get(reply.id);
@@ -185,4 +196,21 @@ if (toolSelect instanceof HTMLSelectElement && fileInput instanceof HTMLInputEle
     link.click();
     URL.revokeObjectURL(url);
   });
+
+  if (rulesCheck instanceof HTMLButtonElement) {
+    rulesCheck.addEventListener("click", async () => {
+      if (!(rulesInput instanceof HTMLTextAreaElement) || !(rulesStatus instanceof HTMLElement)) return;
+      rulesCheck.disabled = true;
+      rulesStatus.textContent = "Validating locally...";
+      try {
+        const reply = await askWorker({ tool: "validate-rules", bytes: new Uint8Array(0), label: "rules.json", arg: rulesInput.value });
+        if (!reply.ok) throw new Error(reply.error || "Validation failed");
+        rulesStatus.textContent = `Valid pack: ${reply.result.rules} rule(s).`;
+      } catch (error) {
+        rulesStatus.textContent = error instanceof Error ? error.message : String(error);
+      } finally {
+        rulesCheck.disabled = false;
+      }
+    });
+  }
 }

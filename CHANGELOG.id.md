@@ -1,5 +1,24 @@
 # Changelog
 
+## v4.0.0
+
+Tonggak platform web: dukungan offline, editor aturan, laporan bertanda tangan dan operasi hosted yang lebih keras.
+
+### Fitur baru
+
+- **Aplikasi web offline.** Service worker menyimpan situs dan bundle analyzer sehingga analisis tetap bekerja setelah kunjungan pertama.
+- **Editor aturan.** Situs memvalidasi JSON rule pack secara lokal di Web Worker dengan status langsung.
+- **Laporan bertanda tangan.** `reverso sign-report` dan `reverso verify-report` memakai HMAC-SHA-256 dengan kunci dari pengguna.
+- **Webhook.** `POST /api/jobs?webhook=<url>` mengirim notifikasi selesai bertanda tangan HMAC saat `REVERSO_WEBHOOK_SECRET` diatur.
+- **Scope API key.** `REVERSO_KEYS_JSON` memetakan kunci ke scope `analyze`, `mcp` atau `admin`.
+- **MCP Streamable HTTP.** `GET /mcp` mengiklankan endpoint dan dapat menjawab dengan SSE.
+- **Dependabot** dikonfigurasi untuk pembaruan npm dan GitHub Actions.
+
+### Open: butuh akses akun
+
+- npm trusted publishing, image container publik dan deploy hosting. Konfigurasi sudah siap; pemilik perlu menghubungkan akun.
+- Scan paralel worker thread dan tampilan cluster penuh di browser ditunda agar setiap rilis terverifikasi penuh.
+
 ## v3.2.0
 
 Ekstra analisis: heatmap, control flow EVM, penilaian yang bisa diatur dan profil output.
