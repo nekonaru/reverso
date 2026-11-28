@@ -45,10 +45,16 @@ import { parseApk } from "./node/android.js";
 import { parsePeResources } from "./inspect/peresources.js";
 import { parseRust } from "./inspect/rust.js";
 import { parsePdfDeep } from "./node/pdfdeep.js";
+import { entropyHeatmap, heatmapToMarkdown } from "./inspect/heatmap.js";
+import { parseEvmCfg } from "./inspect/evmcfg.js";
+import { applyProfile } from "./inspect/profile.js";
+import { caseTimeline, timelineToMarkdown } from "./inspect/casetimeline.js";
+import { createLogger } from "./logger.js";
+import { assessRisk } from "./inspect/risk.js";
 
 export { VERSION };
 
-const ANALYZERS = ["analyze", "layout", "hardening", "strings", "entropy", "format", "archive", "js", "scan", "diff", "find-bytes", "wasm", "dex", "pcap", "jwt", "match", "rules", "fuzzy", "baseline", "case", "cluster", "risk", "pdf", "pdfdeep", "apk", "x509", "peresources", "rust", "pyinstaller", "lnk", "evm", "dotnet", "ooxml", "hex"] as const;
+const ANALYZERS = ["analyze", "layout", "hardening", "strings", "entropy", "format", "archive", "js", "scan", "diff", "find-bytes", "wasm", "dex", "pcap", "jwt", "match", "rules", "fuzzy", "baseline", "case", "cluster", "risk", "pdf", "pdfdeep", "apk", "x509", "peresources", "rust", "heatmap", "evmcfg", "pyinstaller", "lnk", "evm", "dotnet", "ooxml", "hex"] as const;
 const COMMANDS = [...ANALYZERS, "site", "mcp", "doctor", "capabilities", "help", "version"] as const;
 
 const USAGE = `reverso ${VERSION}
@@ -82,6 +88,8 @@ Commands:
   x509 <file>         X.509 DER certificate fields and fingerprint
   peresources <file>  PE resource tree with per-entry hashes
   rust <file>         Rust build fingerprint and crate hints
+  heatmap <file>      Block-wise entropy heatmap
+  evmcfg <hex|file>   EVM control flow graph and selector names
   pyinstaller <file>  PyInstaller CArchive cookie and table of contents
   lnk <file>          Windows shortcut target, arguments and timestamps
   evm <hex|file>      EVM bytecode disassembler and PUSH4 candidates
@@ -103,9 +111,13 @@ Commands:
   version             Show the version
 
 Options (analyze):
+  --profile <brief|full|forensic>  Report detail level (default: full)
   --format <json|md|sarif|html>  Output format (default: json)
   --out <file>        Write the report to a file instead of stdout
   --redact            Mask secret-looking values before output
+
+Options (general):
+  --log json          Emit structured JSON log lines
 
 Options (scan):
   --format <json|md|csv>  Output format (default: json)
@@ -115,6 +127,12 @@ Options (baseline):
   --out <file>        Where to write a new baseline
   --baseline <file>   Baseline file for verification
   --format <json|md>  Verification output format (default: json)
+
+Options (evmcfg):
+  --selectors <file>  JSON map of 4-byte selectors to signatures
+
+Options (heatmap):
+  --block-size <n>    Bytes per block (default: 4096)
 
 Options (case):
   --out <file>        Where to write a new case
@@ -138,8 +156,14 @@ Options (hex):
   --width <n>         Bytes per line (default: 16, max 32)
 
 Options (match):
-  --rules <file>      Use a custom rule pack (JSON array or {rules: [...]})
+  --rules <file>      Use a custom rule pack
+  --rules-dir <dir>   Load all .json rule packs from a directory
   --format <json|md>  Output format (default: json)
+
+Options (rules):
+  rules list          List built-in rules
+  rules export <file> Export the built-in pack
+  rules validate <file> Validate a custom pack
 
 Options (fuzzy):
   --compare <file>    Compare against another file and report similarity
@@ -229,6 +253,7 @@ async function readCapped(file: string): Promise<Uint8Array> {
 export async function run(argv: string[]): Promise<number> {
   const { positional, flags } = parseArgs(argv);
   const config = await loadConfig();
+  const logger = createLogger(flags.get("log") === "json");
   const command = positional[0];
 
   try {
@@ -253,7 +278,13 @@ export async function run(argv: string[]): Promise<number> {
         const out = flagString(flags, "out");
         const reports = [];
         for (const file of files) reports.push(await analyzeFile(file));
-        const shared = flags.get("redact") === true ? reports.map(redactReport) : reports;
+        const profile = flagString(flags, "profile", "full");
+        if (profile !== "full" && profile !== "brief" && profile !== "forensic") {
+          throw new UsageError("profile must be brief, full or forensic");
+        }
+        const shared = (flags.get("redact") === true ? reports.map(redactReport) : reports)
+          .map((report) => applyProfile(report, profile));
+        if (flags.get("log") === "json") logger.info("analysis complete", { files: shared.length, profile });
         const payload = shared.length === 1 ? shared[0]! : shared;
         const rendered = format === "md" || format === "markdown"
           ? shared.map(reportToMarkdown).join("\n\n---\n\n")
@@ -403,7 +434,17 @@ export async function run(argv: string[]): Promise<number> {
         const file = positional[1];
         if (!file) throw new UsageError("match requires a file");
         const rulesPath = flagString(flags, "rules");
-        const rules = rulesPath ? parseRulePack(JSON.parse(await readFile(rulesPath, "utf8"))) : DEFAULT_RULES;
+        const rulesDir = flagString(flags, "rules-dir");
+        let rules = rulesPath ? parseRulePack(JSON.parse(await readFile(rulesPath, "utf8"))) : DEFAULT_RULES;
+        if (rulesDir) {
+          const { readdir } = await import("node:fs/promises");
+          const names = (await readdir(rulesDir)).filter((name) => name.toLowerCase().endsWith(".json")).sort();
+          const loaded = [];
+          for (const name of names) {
+            loaded.push(...parseRulePack(JSON.parse(await readFile(`${rulesDir}/${name}`, "utf8"))));
+          }
+          rules = loaded;
+        }
         const matches = matchRules(rules, await readCapped(file));
         const format = flagString(flags, "format", "json");
         const body = format === "md" || format === "markdown"
@@ -414,9 +455,25 @@ export async function run(argv: string[]): Promise<number> {
       }
 
       case "rules": {
-        if (positional[1] !== "list") throw new UsageError("usage: reverso rules list");
-        printJson(DEFAULT_RULES.map((rule) => ({ id: rule.id, name: rule.name, severity: rule.severity, tags: rule.tags ?? [], condition: rule.condition })));
-        return 0;
+        const action = positional[1];
+        if (action === "list") {
+          printJson(DEFAULT_RULES.map((rule) => ({ id: rule.id, name: rule.name, severity: rule.severity, tags: rule.tags ?? [], condition: rule.condition })));
+          return 0;
+        }
+        if (action === "export") {
+          const out = positional[2] ?? "reverso-rules.json";
+          await writeFile(out, JSON.stringify({ version: 1, rules: DEFAULT_RULES }, null, 2) + "\n");
+          process.stdout.write(`Rule pack written to ${out}\n`);
+          return 0;
+        }
+        if (action === "validate") {
+          const target = positional[2];
+          if (!target) throw new UsageError("rules validate requires a file");
+          const parsed = parseRulePack(JSON.parse(await readFile(target, "utf8")));
+          printJson({ valid: true, rules: parsed.length });
+          return 0;
+        }
+        throw new UsageError("usage: reverso rules list|export|validate");
       }
 
       case "fuzzy": {
@@ -471,9 +528,9 @@ export async function run(argv: string[]): Promise<number> {
           process.stdout.write(`Case written to ${out}\n`);
           return 0;
         }
-        if (action === "add" || action === "report") {
+        if (action === "add" || action === "report" || action === "timeline") {
           const casePath = positional[2];
-          if (!casePath) throw new UsageError("case add/report requires a case file");
+          if (!casePath) throw new UsageError("case add/report/timeline requires a case file");
           let current = JSON.parse(await readFile(casePath, "utf8")) as Case;
           if (action === "add") {
             const target = positional[3];
@@ -483,11 +540,17 @@ export async function run(argv: string[]): Promise<number> {
             process.stdout.write(`Evidence added: ${target}\n`);
             return 0;
           }
+          if (action === "timeline") {
+            const entries = caseTimeline(current);
+            const format = flagString(flags, "format", "json");
+            process.stdout.write((format === "md" || format === "markdown" ? timelineToMarkdown(entries) : JSON.stringify(entries, null, 2)) + "\n");
+            return 0;
+          }
           const format = flagString(flags, "format", "json");
           process.stdout.write((format === "md" || format === "markdown" ? caseToMarkdown(current) : JSON.stringify(current, null, 2)) + "\n");
           return 0;
         }
-        throw new UsageError("usage: reverso case create|add|report ...");
+        throw new UsageError("usage: reverso case create|add|report|timeline ...");
       }
 
       case "cluster": {
@@ -507,7 +570,7 @@ export async function run(argv: string[]): Promise<number> {
         const { analyzeBuffer } = await import("./core/analyze-buffer.js");
         const { readFile: readFileAsync } = await import("node:fs/promises");
         const report = analyzeBuffer(await readFileAsync(file), file);
-        printJson({ file, ...report.risk });
+        printJson({ file, ...assessRisk(report, config.risk?.weights ?? {}) });
         return 0;
       }
 
@@ -575,6 +638,26 @@ export async function run(argv: string[]): Promise<number> {
         const file = positional[1];
         if (!file) throw new UsageError("pdf requires a file");
         printJson(parsePdf(await readCapped(file)));
+        return 0;
+      }
+
+      case "heatmap": {
+        const file = positional[1];
+        if (!file) throw new UsageError("heatmap requires a file");
+        const cells = entropyHeatmap(await readCapped(file), flagNumber(flags, "block-size", 4096, 64, 1048576));
+        const format = flagString(flags, "format", "json");
+        process.stdout.write((format === "md" || format === "markdown" ? heatmapToMarkdown(cells) : JSON.stringify({ file, cells }, null, 2)) + "\n");
+        return 0;
+      }
+
+      case "evmcfg": {
+        const input = positional[1];
+        if (!input) throw new UsageError("evmcfg requires a hex string or a file path");
+        const looksHex = /^0x[0-9a-f]*$/i.test(input) || /^[0-9a-f]+$/i.test(input);
+        const selectorsPath = flagString(flags, "selectors");
+        let selectorMap: Record<string, string> = {};
+        if (selectorsPath) selectorMap = JSON.parse(await readFile(selectorsPath, "utf8")) as Record<string, string>;
+        printJson(parseEvmCfg(looksHex ? input : (await readCapped(input)).toString(), selectorMap));
         return 0;
       }
 

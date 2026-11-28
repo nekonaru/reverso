@@ -81,6 +81,7 @@ For the in-browser analyzer, HTTP API and remote MCP service, see
 | **Document and bundle inspectors** | Static PDF structure, OOXML documents, PyInstaller CArchive, Windows shortcuts, .NET metadata streams and EVM bytecode, all parsed without executing content |
 | **Correlation and workflows** | Fingerprint clustering, explainable risk score, directory baselines, watch mode, incremental scan cache, shell completion and user config |
 | **Deep forensics** | X.509 certificates, APK manifests and resources, PE resource tree, Rust build fingerprints, FlateDecode PDF streams, TLS SNI and WebAssembly data strings |
+| **Analysis extras** | Entropy heatmap, EVM control flow graph with selector names, configurable risk weights, output profiles, rule pack export and structured logs |
 | **Version and dependency inventory** | PE version info, delay imports and PDB path; ELF needed libraries, RPATH/RUNPATH and relocation counts; Mach-O dylibs and rpaths |
 | **Packer signals** | UPX signature and stub detection, plus multi-region high entropy heuristic |
 
@@ -324,7 +325,7 @@ node scripts/verify.mjs   # full pipeline (typecheck, coverage, build, audit)
 
 | Check | Requirement |
 | --- | --- |
-| Unit and integration tests | All pass (220 tests) |
+| Unit and integration tests | All pass (225 tests) |
 | Line coverage | At least 70% |
 | Branch coverage | At least 60% |
 | Type check | `tsc --noEmit`, zero errors |

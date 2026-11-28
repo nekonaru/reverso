@@ -1,5 +1,23 @@
 # Changelog
 
+## v3.2.0
+
+Analysis extras: heatmaps, EVM control flow, configurable scoring and output profiles.
+
+### New features
+
+- **Entropy heatmap.** `reverso heatmap <file>` reports entropy per block with low, medium, high and very-high levels.
+- **EVM control flow.** `reverso evmcfg` builds basic blocks and jump edges, and resolves 4-byte selectors from an optional JSON map.
+- **Configurable risk scoring.** `risk.weights` in `~/.reverso/config.json` changes the weight of hardening, packer, secret, entropy, obfuscation and memory findings.
+- **Output profiles.** `--profile brief|full|forensic` controls how much detail a report contains.
+- **Rule pack management.** `reverso rules export` and `reverso rules validate`, plus `--rules-dir` for `match`.
+- **Structured logging.** `--log json` emits JSON log lines on stderr without polluting report stdout.
+- **Case timeline.** `reverso case timeline <case>` sorts evidence by time with notes and hashes.
+
+### Improvements
+
+- Two new MCP tools (`reverso_heatmap`, `reverso_evmcfg`) bring the total to 31.
+
 ## v3.1.0
 
 Deep forensics for certificates, Android packages, PE resources and compressed documents.

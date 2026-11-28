@@ -26,13 +26,15 @@ import { parseDotNet } from "../inspect/dotnet.js";
 import { parseX509 } from "../inspect/x509.js";
 import { parsePeResources } from "../inspect/peresources.js";
 import { parseRust } from "../inspect/rust.js";
+import { entropyHeatmap } from "../inspect/heatmap.js";
+import { parseEvmCfg } from "../inspect/evmcfg.js";
 
 const utf8Decoder = new TextDecoder("utf8");
 
 export type BrowserTool =
   | "analyze" | "format" | "entropy" | "strings" | "layout" | "hardening" | "archive"
   | "js" | "wasm" | "dex" | "pcap" | "jwt" | "find-bytes" | "hex" | "diff" | "match" | "fuzzy"
-  | "pdf" | "pyinstaller" | "lnk" | "evm" | "dotnet" | "x509" | "peresources" | "rust";
+  | "pdf" | "pyinstaller" | "lnk" | "evm" | "dotnet" | "x509" | "peresources" | "rust" | "heatmap" | "evmcfg";
 
 export interface BrowserRequest {
   tool: BrowserTool;
@@ -99,6 +101,8 @@ export function runBrowserTool(request: BrowserRequest): unknown {
     case "x509": return parseX509(bytes);
     case "peresources": return parsePeResources(bytes);
     case "rust": return parseRust(bytes);
+    case "heatmap": return { cells: entropyHeatmap(bytes) };
+    case "evmcfg": return parseEvmCfg(arg ?? bytes);
     default:
       throw new Error(`Unknown tool: ${request.tool as string}`);
   }

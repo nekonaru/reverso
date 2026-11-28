@@ -33,6 +33,8 @@ import { parseApk } from "../node/android.js";
 import { parsePeResources } from "../inspect/peresources.js";
 import { parseRust } from "../inspect/rust.js";
 import { parsePdfDeep } from "../node/pdfdeep.js";
+import { entropyHeatmap } from "../inspect/heatmap.js";
+import { parseEvmCfg } from "../inspect/evmcfg.js";
 
 const MCP_PROTOCOL_VERSION = "2025-06-18";
 const MAX_MCP_FILE_BYTES = 64 * 1024 * 1024;
@@ -274,6 +276,21 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
       const b = fuzzyHash(new Uint8Array(bBytes));
       return { ...a, otherHash: b.hash, similarity: fuzzySimilarity(a.hash, b.hash) };
     },
+  },
+  {
+    name: "reverso_heatmap",
+    description: "Block-wise entropy heatmap for locating packed or encrypted regions. Returns JSON.",
+    inputSchema: { type: "object", properties: { blockSize: { type: "number", minimum: 64, maximum: 1048576, default: 4096 } } },
+    handler: async (args) => {
+      const blockSize = typeof args["blockSize"] === "number" ? args["blockSize"] : 4096;
+      return { cells: entropyHeatmap(await readInput(args), blockSize) };
+    },
+  },
+  {
+    name: "reverso_evmcfg",
+    description: "EVM basic-block control flow graph with optional selector names. Returns JSON.",
+    inputSchema: { type: "object", properties: {} },
+    handler: async (args) => parseEvmCfg(await readInput(args)),
   },
   {
     name: "reverso_x509",

@@ -81,6 +81,7 @@ analyzer di browser, HTTP API dan MCP jarak jauh, lihat
 | **Inspektor dokumen dan bundle** | Struktur PDF statis, dokumen OOXML, CArchive PyInstaller, shortcut Windows, metadata .NET dan bytecode EVM, semuanya diurai tanpa mengeksekusi isi |
 | **Korelasi dan alur kerja** | Clustering fingerprint, skor risiko yang bisa dijelaskan, baseline direktori, watch mode, cache scan inkremental, shell completion dan konfigurasi pengguna |
 | **Forensik mendalam** | Sertifikat X.509, manifest dan resource APK, resource tree PE, fingerprint build Rust, stream PDF FlateDecode, SNI TLS dan string data WebAssembly |
+| **Ekstra analisis** | Heatmap entropy, control flow graph EVM dengan nama selector, bobot risiko yang bisa diatur, profil output, ekspor rule pack dan log terstruktur |
 | **Inventaris versi dan dependensi** | Version info, delay import dan path PDB pada PE; library yang dibutuhkan, RPATH/RUNPATH dan jumlahan relokasi pada ELF; dylib dan rpath pada Mach-O |
 | **Sinyal packer** | Deteksi tanda tangan dan stub UPX, plus heuristik region entropy tinggi |
 
@@ -323,7 +324,7 @@ node scripts/verify.mjs   # pipeline penuh (typecheck, coverage, build, audit)
 
 | Cek | Syarat |
 | --- | --- |
-| Unit dan integration test | Semua pass (220 test) |
+| Unit dan integration test | Semua pass (225 test) |
 | Line coverage | Minimal 70% |
 | Branch coverage | Minimal 60% |
 | Type check | `tsc --noEmit`, nol error |

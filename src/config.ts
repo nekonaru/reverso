@@ -2,12 +2,14 @@
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import type { RiskWeights } from "./inspect/risk.js";
 
 export interface ReversoConfig {
   scan?: { maxFiles?: number };
   strings?: { minLength?: number };
   rules?: string;
   format?: string;
+  risk?: { weights?: RiskWeights };
 }
 
 export async function loadConfig(): Promise<ReversoConfig> {
@@ -20,6 +22,9 @@ export async function loadConfig(): Promise<ReversoConfig> {
       ...(typeof parsed.strings?.minLength === "number" ? { strings: { minLength: parsed.strings.minLength } } : {}),
       ...(typeof parsed.rules === "string" ? { rules: parsed.rules } : {}),
       ...(typeof parsed.format === "string" ? { format: parsed.format } : {}),
+      ...(typeof parsed.risk?.weights === "object" && parsed.risk.weights !== null
+        ? { risk: { weights: parsed.risk.weights as RiskWeights } }
+        : {}),
     };
   } catch {
     return {};

@@ -21,7 +21,7 @@ const SITE_DIR = resolve(fileURLToPath(new URL("../../site/", import.meta.url)))
 const VALID_TOOLS = new Set<BrowserTool | "ooxml" | "apk" | "pdfdeep">([
   "analyze", "format", "entropy", "strings", "layout", "hardening", "archive", "js",
   "wasm", "dex", "pcap", "jwt", "find-bytes", "hex", "diff", "match", "fuzzy",
-  "pdf", "pyinstaller", "lnk", "evm", "dotnet", "ooxml", "x509", "apk", "peresources", "rust", "pdfdeep",
+  "pdf", "pyinstaller", "lnk", "evm", "dotnet", "ooxml", "x509", "apk", "peresources", "rust", "pdfdeep", "heatmap", "evmcfg",
 ]);
 
 interface Job {

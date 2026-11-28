@@ -34,7 +34,7 @@ describe("MCP server", () => {
     expect(response?.result).toEqual({});
   });
 
-  it("lists all 29 tools", async () => {
+  it("lists all 31 tools", async () => {
     const response = await rpc("tools/list");
     const result = response?.result as { tools: Array<{ name: string }> };
     const names = result.tools.map((t) => t.name);
@@ -68,8 +68,10 @@ describe("MCP server", () => {
       "reverso_peresources",
       "reverso_rust",
       "reverso_pdfdeep",
+      "reverso_heatmap",
+      "reverso_evmcfg",
     ]));
-    expect(result.tools).toHaveLength(29);
+    expect(result.tools).toHaveLength(31);
   });
 
   it("runs tools/call reverso_format on a file", async () => {
