@@ -54,7 +54,7 @@
   "homepage": "https://github.com/nekonaru/reverso",
   "bugs": "https://github.com/nekonaru/reverso/issues",
   "devDependencies": {
-    "@noble/hashes": "^2.4.0",
+    "@noble/hashes": "^2.5.0",
     "@types/node": "^26.6.6",
     "@vitest/coverage-v8": "^5.1.0",
     "esbuild": "^0.28.2",
