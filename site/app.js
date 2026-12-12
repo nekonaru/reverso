@@ -33,6 +33,45 @@ const resultCode = document.getElementById("result-code");
 const copyResult = document.getElementById("copy-result");
 const downloadResult = document.getElementById("download-result");
 const historyList = document.getElementById("history-list");
+const clusterList = document.getElementById("cluster-list");
+const sessionResults = [];
+
+const renderClusters = () => {
+  if (!(clusterList instanceof HTMLUListElement)) return;
+  const groups = new Map();
+  const add = (kind, key, label) => {
+    if (!key) return;
+    const id = `${kind}:${key}`;
+    if (!groups.has(id)) groups.set(id, { kind, files: [] });
+    const group = groups.get(id);
+    if (!group.files.includes(label)) group.files.push(label);
+  };
+  for (const item of sessionResults) {
+    const r = item.result;
+    if (!r || typeof r !== "object") continue;
+    add("exact", r.hashes?.sha256, item.label);
+    add("imphash", r.layout?.pe?.imphash, item.label);
+    add("rich", r.layout?.pe?.rich?.richHash, item.label);
+    add("pdb", r.layout?.pe?.pdbPath, item.label);
+    add("build-id", r.layout?.elf?.buildId, item.label);
+    add("uuid", r.layout?.macho?.uuid, item.label);
+    add("fuzzy", typeof r.hash === "string" ? r.hash.split(":").slice(2).join(":") : null, item.label);
+  }
+  clusterList.replaceChildren();
+  const shared = [...groups.values()].filter((group) => group.files.length > 1);
+  if (shared.length === 0) {
+    const li = document.createElement("li");
+    li.textContent = "Analyze at least two related files to see clusters.";
+    clusterList.append(li);
+    return;
+  }
+  for (const group of shared) {
+    const li = document.createElement("li");
+    li.textContent = `${group.kind}: ${group.files.join(", ")}`;
+    clusterList.append(li);
+  }
+};
+renderClusters();
 const rulesInput = document.getElementById("rules-input");
 const rulesCheck = document.getElementById("rules-check");
 const rulesStatus = document.getElementById("rules-status");
@@ -86,7 +125,7 @@ if (toolSelect instanceof HTMLSelectElement && fileInput instanceof HTMLInputEle
 
   const getWorker = () => {
     if (worker) return worker;
-    worker = new Worker("worker.js?v=4");
+    worker = new Worker("worker.js?v=5");
     worker.addEventListener("message", (event) => {
       const reply = event.data;
       const resolvePending = pending.get(reply.id);
@@ -152,6 +191,8 @@ if (toolSelect instanceof HTMLSelectElement && fileInput instanceof HTMLInputEle
       const reply = await askWorker(request);
       if (!reply.ok) throw new Error(reply.error || "Analysis failed.");
       resultCode.textContent = JSON.stringify(reply.result, null, 2);
+      sessionResults.push({ label: request.label, result: reply.result });
+      renderClusters();
       setStatus(`Done. ${request.label} analyzed in your browser.`);
       try {
         const history = loadHistory();

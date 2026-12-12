@@ -1,5 +1,19 @@
 # Changelog
 
+## v4.1.0
+
+Parallel scanning and a browser cluster view complete the deferred platform work.
+
+### New features
+
+- **Parallel scan.** Directory scans run in worker threads with deterministic sorted output. Use `--jobs <n>` on `scan` and `cluster`, or the `jobs` argument on the MCP scan tool.
+- **Browser clusters.** The web analyzer groups files analyzed in the session by exact hash, imphash, Rich hash, PDB path, build-id, UUID and fuzzy hash, shown under "Clusters from this session".
+- **Rule pack directories.** `reverso match --rules-dir <dir>` loads every JSON pack in a directory; `reverso rules export` and `reverso rules validate` manage packs.
+
+### Improvements
+
+- The service worker cache version is bumped whenever the browser bundle changes, preventing stale analyzer code from being served offline.
+
 ## v4.0.0
 
 Web platform milestone: offline support, a rule editor, signed reports and hardened hosted operation.

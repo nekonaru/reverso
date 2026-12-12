@@ -150,6 +150,7 @@ Options (strings):
 
 Options (scan):
   --max-files <n>     Stop after n analyzed files (default: 200, max 1000)
+  --jobs <n>          Parallel worker threads (default: 4, max 16)
 
 Options (find-bytes):
   --max-results <n>   Maximum offsets returned (default: 32)
@@ -380,6 +381,7 @@ export async function run(argv: string[]): Promise<number> {
           target,
           flagNumber(flags, "max-files", config.scan?.maxFiles ?? 200, 1, 1000),
           flagString(flags, "cache"),
+          flagNumber(flags, "jobs", 4, 1, 16),
         );
         const format = flagString(flags, "format", "json");
         const rendered = format === "md" || format === "markdown"

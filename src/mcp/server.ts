@@ -415,12 +415,14 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
       properties: {
         path: { type: "string", description: "Directory to scan" },
         maxFiles: { type: "number", minimum: 1, maximum: 1000, default: 200 },
+        jobs: { type: "number", minimum: 1, maximum: 16, default: 4, description: "Parallel worker threads" },
       },
       required: ["path"],
     },
     handler: async (args) => {
       const maxFiles = typeof args["maxFiles"] === "number" ? Math.floor(args["maxFiles"]) : 200;
-      return scanDirectory(filePathArg(args), maxFiles);
+      const jobs = typeof args["jobs"] === "number" ? Math.floor(args["jobs"]) : 4;
+      return scanDirectory(filePathArg(args), maxFiles, undefined, jobs);
     },
   },
   {

@@ -323,6 +323,7 @@ main { max-width: var(--maxw); margin: 0 auto; }
 .history { margin-top: 1rem; }
 .history h3 { font-size: 0.95rem; color: var(--muted); margin: 0 0 0.5rem; }
 .history ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.history li { color: var(--muted); font-size: 0.85rem; }
 .history button {
   background: var(--ink);
   color: var(--gold);

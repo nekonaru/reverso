@@ -1,5 +1,19 @@
 # Changelog
 
+## v4.1.0
+
+Scan paralel dan tampilan cluster di browser melengkapi pekerjaan platform yang tertunda.
+
+### Fitur baru
+
+- **Scan paralel.** Scan direktori berjalan di worker thread dengan output terurut yang deterministik. Gunakan `--jobs <n>` pada `scan` dan `cluster`, atau argumen `jobs` pada MCP scan tool.
+- **Cluster browser.** Analyzer web mengelompokkan file yang dianalisis dalam satu sesi berdasarkan hash eksak, imphash, Rich hash, path PDB, build-id, UUID dan fuzzy hash, ditampilkan di "Clusters from this session".
+- **Direktori rule pack.** `reverso match --rules-dir <dir>` memuat semua pack JSON dalam satu direktori; `reverso rules export` dan `reverso rules validate` mengelola pack.
+
+### Peningkatan
+
+- Versi cache service worker dinaikkan setiap bundle browser berubah, mencegah kode analyzer lama yang disajikan secara offline.
+
 ## v4.0.0
 
 Tonggak platform web: dukungan offline, editor aturan, laporan bertanda tangan dan operasi hosted yang lebih keras.

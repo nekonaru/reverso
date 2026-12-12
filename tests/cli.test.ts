@@ -116,6 +116,14 @@ describe("run", () => {
     expect(JSON.parse(output).filesScanned).toBeGreaterThanOrEqual(1);
   });
 
+  it("scans in parallel with --jobs and keeps sorted order", async () => {
+    const sequential = await captureStdout(() => run(["scan", dir, "--max-files", "10", "--jobs", "1"]));
+    const parallel = await captureStdout(() => run(["scan", dir, "--max-files", "10", "--jobs", "4"]));
+    expect(sequential.code).toBe(0);
+    expect(parallel.code).toBe(0);
+    expect(JSON.parse(parallel.output).entries).toEqual(JSON.parse(sequential.output).entries);
+  });
+
   it("returns 3 for wasm on a non-wasm file", async () => {
     const txt = join(dir, "not-wasm.txt");
     await writeFile(txt, "definitely not a wasm module, but long enough to be text\n".repeat(4));
