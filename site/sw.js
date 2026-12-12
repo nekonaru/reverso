@@ -1,5 +1,5 @@
 // Reverso service worker: caches the static site and analyzer bundles offline.
-const CACHE = "reverso-v4";
+const CACHE = "reverso-v5";
 const ASSETS = [
   "./", "./index.html", "./styles.css", "./app.js", "./worker.js", "./analyzer.js",
   "./assets/favicon.ico", "./assets/favicon.svg", "./assets/apple-touch-icon.png",
