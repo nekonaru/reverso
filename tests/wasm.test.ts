@@ -17,7 +17,15 @@ describe("parseWasm", () => {
     expect(info.names.module).toBeNull();
     expect(info.names.functions).toEqual([{ index: 0, name: "main" }]);
     expect(info.producers).toEqual({ languages: ["Rust@1.75"] });
-    expect(info.sections.map((s) => s.name)).toEqual(["type", "import", "function", "export", "code", "custom", "custom"]);
+    expect(info.counts.tables).toBe(1);
+    expect(info.counts.memories).toBe(1);
+    expect(info.counts.globals).toBe(1);
+    expect(info.counts.dataSegments).toBe(1);
+    expect(info.memories).toEqual([{ min: 2, max: 16 }]);
+    expect(info.dataStrings).toContain("hello from wasm data");
+    expect(info.sections.map((s) => s.name)).toEqual([
+      "type", "import", "function", "table", "memory", "global", "export", "code", "data", "custom", "custom",
+    ]);
   });
 
   it("rejects non-wasm input", () => {

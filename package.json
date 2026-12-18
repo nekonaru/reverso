@@ -54,11 +54,11 @@
   "homepage": "https://github.com/nekonaru/reverso",
   "bugs": "https://github.com/nekonaru/reverso/issues",
   "devDependencies": {
-    "@noble/hashes": "^2.4.0",
-    "@types/node": "^26.6.6",
-    "@vitest/coverage-v8": "^5.1.0",
+    "@noble/hashes": "^2.5.1",
+    "@types/node": "^26.6.12",
+    "@vitest/coverage-v8": "^5.1.2",
     "esbuild": "^0.28.2",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.2"
   }
 }
