@@ -10,28 +10,38 @@ describe("parsePcap", () => {
     expect(info.timestampPrecision).toBe("microseconds");
     expect(info.linkType).toBe(1);
     expect(info.linkTypeName).toBe("ethernet");
-    expect(info.packets).toBe(3);
+    expect(info.packets).toBe(6);
     expect(info.truncated).toBe(false);
-    expect(info.ipv4Packets).toBe(3);
-    expect(info.durationSeconds).toBe(2.002);
+    expect(info.ipv4Packets).toBe(5);
+    expect(info.ipv6Packets).toBe(1);
+    expect(info.durationSeconds).toBe(5.005);
   });
 
   it("counts protocols and destination ports", () => {
     const info = parsePcap(makePcap());
-    expect(info.protocols["ipv4"]).toBe(3);
-    expect(info.protocols["tcp"]).toBe(1);
-    expect(info.protocols["udp"]).toBe(1);
+    expect(info.protocols["ipv4"]).toBe(5);
+    expect(info.protocols["ipv6"]).toBe(1);
+    expect(info.protocols["tcp"]).toBe(3);
+    expect(info.protocols["udp"]).toBe(2);
     expect(info.protocols["icmp"]).toBe(1);
-    expect(info.protocols["tls"]).toBe(1);
-    expect(info.protocols["dns"]).toBe(1);
+    expect(info.protocols["tls"]).toBe(2);
+    expect(info.protocols["dns"]).toBe(2);
+    expect(info.protocols["http"]).toBe(1);
     const ports = info.topDstPorts.map((entry) => `${entry.protocol}/${entry.port}`);
     expect(ports).toContain("tcp/443");
     expect(ports).toContain("udp/53");
   });
 
+  it("extracts DNS names, HTTP request lines and TLS SNI", () => {
+    const info = parsePcap(makePcap());
+    expect(info.dnsNames).toContain("example.com");
+    expect(info.httpRequests[0]).toBe("GET /index.html HTTP/1.1");
+    expect(info.tlsSni).toContain("secure.example.org");
+  });
+
   it("reports top talkers", () => {
     const info = parsePcap(makePcap());
-    expect(info.topSources[0]).toEqual({ value: "192.168.1.1", packets: 3 });
+    expect(info.topSources[0]).toEqual({ value: "192.168.1.1", packets: 5 });
     expect(info.topDestinations.map((entry) => entry.value)).toContain("8.8.8.8");
   });
 
@@ -40,7 +50,7 @@ describe("parsePcap", () => {
     const cut = full.subarray(0, full.length - 10);
     const info = parsePcap(cut);
     expect(info.truncated).toBe(true);
-    expect(info.packets).toBe(2);
+    expect(info.packets).toBe(5);
   });
 
   it("refuses pcapng with guidance", () => {

@@ -137,7 +137,7 @@ describe("run", () => {
     await writeFile(capture, makePcap());
     const { code, output } = await captureStdout(() => run(["pcap", capture]));
     expect(code).toBe(0);
-    expect(JSON.parse(output).packets).toBe(3);
+    expect(JSON.parse(output).packets).toBe(6);
   });
 
   it("returns 3 for pcap on a non-pcap file", async () => {

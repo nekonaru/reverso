@@ -177,8 +177,8 @@ describe("MCP server", () => {
     const response = await rpc("tools/call", { name: "reverso_pcap", arguments: { path: pcapPath } });
     const result = response?.result as { content: Array<{ text: string }> };
     const payload = JSON.parse(result.content[0]!.text);
-    expect(payload.packets).toBe(3);
-    expect(payload.protocols["tls"]).toBe(1);
+    expect(payload.packets).toBe(6);
+    expect(payload.protocols["tls"]).toBe(2);
   });
 
   it("reports a tool error for missing files without crashing", async () => {
